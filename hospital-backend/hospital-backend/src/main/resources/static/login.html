@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hospital Patient Login</title>
+<style>
+  /* Reset and basic styles */
+  body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to right, #0288d1, #26a69a);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+  }
+
+  .login-container {
+      background: white;
+      padding: 40px 50px;
+      border-radius: 12px;
+      box-shadow: 0px 8px 20px rgba(0,0,0,0.3);
+      text-align: center;
+      width: 350px;
+  }
+
+  .login-container h2 {
+      margin-bottom: 30px;
+      color: #0288d1;
+      font-size: 28px;
+  }
+
+  input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+  }
+
+  input[type="submit"] {
+      width: 100%;
+      padding: 12px;
+      margin-top: 20px;
+      background: #0288d1;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      transition: background 0.3s;
+  }
+
+  input[type="submit"]:hover {
+      background: #026aa7;
+  }
+
+  .hospital-logo {
+      width: 80px;
+      margin-bottom: 20px;
+  }
+
+  .footer {
+      margin-top: 20px;
+      font-size: 12px;
+      color: #666;
+  }
+</style>
+</head>
+<body>
+
+<div class="login-container">
+    <img class="hospital-logo" src="data:image/png;base64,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" alt="Hospital Logo"/>
+    <h2>Hospital Login</h2>
+    <form method="post" action="/login">
+        <input type="text" name="username" placeholder="Username" required />
+        <input type="password" name="password" placeholder="Password" required />
+        <input type="submit" value="Login" />
+    </form>
+    <div class="footer">
+        &copy; 2025 Hospital Management System
+    </div>
+</div>
+
+</body>
+</html>

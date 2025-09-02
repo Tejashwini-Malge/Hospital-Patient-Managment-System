@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Doctors</title>
+<style>
+body { font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#e0f7fa; margin:0; padding:20px;}
+header { background-color:#0288d1; color:white; padding:20px; text-align:center; font-size:2em;}
+form { margin-bottom:20px; display:flex; gap:10px; flex-wrap:wrap;}
+form input, form select { padding:10px; border-radius:6px; border:1px solid #ccc;}
+form button { padding:10px 20px; background:#26a69a; color:white; border:none; border-radius:6px; cursor:pointer;}
+form button:hover { background:#00796b;}
+table { width:100%; border-collapse: collapse; margin-top:20px;}
+th, td { padding:12px; border:1px solid #ccc; text-align:left;}
+th { background-color:#b3e5fc;}
+tr:nth-child(even) { background-color:#e1f5fe;}
+button.action { padding:5px 10px; margin-right:5px; border:none; border-radius:4px; cursor:pointer;}
+button.edit { background:#ffa000; color:white;}
+button.delete { background:#e53935; color:white;}
+</style>
+</head>
+<body>
+<header>Doctors Management</header>
+
+<form id="doctorForm">
+    <input type="hidden" id="doctorId" />
+    <input type="text" id="doctorName" placeholder="Name" required />
+    <input type="text" id="specialty" placeholder="Specialty" required />
+    <button type="submit">Add / Update</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Specialty</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="doctorTable"></tbody>
+</table>
+
+<script>
+const form = document.getElementById('doctorForm');
+const tableBody = document.getElementById('doctorTable');
+
+async function loadDoctors() {
+    tableBody.innerHTML = '';
+    const res = await fetch('/doctors');
+    const doctors = await res.json();
+    doctors.forEach(d => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${d.name}</td>
+            <td>${d.specialty}</td>
+            <td>
+                <button class="action edit" onclick="editDoctor(${d.id}, '${d.name}', '${d.specialty}')">Edit</button>
+                <button class="action delete" onclick="deleteDoctor(${d.id})">Delete</button>
+            </td>
+        `;
+        tableBody.appendChild(tr);
+    });
+}
+
+function editDoctor(id, name, specialty) {
+    document.getElementById('doctorId').value = id;
+    document.getElementById('doctorName').value = name;
+    document.getElementById('specialty').value = specialty;
+}
+
+async function deleteDoctor(id) {
+    if (!confirm('Are you sure?')) return;
+    await fetch(`/doctors/${id}`, { method:'DELETE' });
+    loadDoctors();
+}
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('doctorId').value;
+    const name = document.getElementById('doctorName').value;
+    const specialty = document.getElementById('specialty').value;
+    const method = id ? 'PUT' : 'POST';
+    const url = id ? `/doctors/${id}` : '/doctors';
+    await fetch(url, {
+        method,
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({name, specialty})
+    });
+    form.reset();
+    loadDoctors();
+});
+
+window.onload = loadDoctors;
+</script>
+</body>
+</html>

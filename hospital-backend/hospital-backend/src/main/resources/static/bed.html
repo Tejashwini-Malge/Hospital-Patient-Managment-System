@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bed Management</title>
+<style>
+body { font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#e0f7fa; margin:0; padding:20px;}
+header { background-color:#0288d1; color:white; padding:20px; text-align:center; font-size:2em;}
+form { margin-bottom:20px; display:flex; gap:10px; flex-wrap:wrap;}
+form input, form select { padding:10px; border-radius:6px; border:1px solid #ccc;}
+form button { padding:10px 20px; background:#26a69a; color:white; border:none; border-radius:6px; cursor:pointer;}
+form button:hover { background:#00796b;}
+table { width:100%; border-collapse: collapse; margin-top:20px;}
+th, td { padding:12px; border:1px solid #ccc; text-align:left;}
+th { background-color:#b3e5fc;}
+tr:nth-child(even) { background-color:#e1f5fe;}
+button.action { padding:5px 10px; margin-right:5px; border:none; border-radius:4px; cursor:pointer;}
+button.edit { background:#ffa000; color:white;}
+button.delete { background:#e53935; color:white;}
+</style>
+</head>
+<body>
+<header>Bed Management</header>
+
+<form id="bedForm">
+    <input type="hidden" id="bedId" />
+    <input type="text" id="bedNumber" placeholder="Bed Number" required />
+    <label>
+        <input type="checkbox" id="occupied"> Occupied
+    </label>
+    <button type="submit">Add / Update</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Bed Number</th>
+            <th>Occupied</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="bedTable"></tbody>
+</table>
+
+<script>
+const form = document.getElementById('bedForm');
+const tableBody = document.getElementById('bedTable');
+
+async function loadBeds() {
+    tableBody.innerHTML = '';
+    const res = await fetch('/beds');
+    const beds = await res.json();
+    beds.forEach(b => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${b.bedNumber}</td>
+            <td>${b.occupied ? 'Yes' : 'No'}</td>
+            <td>
+                <button class="action edit" onclick="editBed(${b.id}, '${b.bedNumber}', ${b.occupied})">Edit</button>
+                <button class="action delete" onclick="deleteBed(${b.id})">Delete</button>
+            </td>
+        `;
+        tableBody.appendChild(tr);
+    });
+}
+
+function editBed(id, number, occupied) {
+    document.getElementById('bedId').value = id;
+    document.getElementById('bedNumber').value = number;
+    document.getElementById('occupied').checked = occupied;
+}
+
+async function deleteBed(id) {
+    if (!confirm('Are you sure?')) return;
+    await fetch(`/beds/${id}`, { method:'DELETE' });
+    loadBeds();
+}
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('bedId').value;
+    const bedNumber = document.getElementById('bedNumber').value;
+    const occupied = document.getElementById('occupied').checked;
+    const method = id ? 'PUT' : 'POST';
+    const url = id ? `/beds/${id}` : '/beds';
+    await fetch(url, {
+        method,
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({bedNumber, occupied})
+    });
+    form.reset();
+    loadBeds();
+});
+
+window.onload = loadBeds;
+</script>
+</body>
+</html>

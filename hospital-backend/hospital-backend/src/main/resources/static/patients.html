@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Patients</title>
+<style>
+body { font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#e0f7fa; margin:0; padding:20px;}
+header { background-color:#0288d1; color:white; padding:20px; text-align:center; font-size:2em;}
+form { margin-bottom:20px; display:flex; gap:10px; flex-wrap:wrap;}
+form input, form select { padding:10px; border-radius:6px; border:1px solid #ccc;}
+form button { padding:10px 20px; background:#26a69a; color:white; border:none; border-radius:6px; cursor:pointer;}
+form button:hover { background:#00796b;}
+table { width:100%; border-collapse: collapse; margin-top:20px;}
+th, td { padding:12px; border:1px solid #ccc; text-align:left;}
+th { background-color:#b3e5fc;}
+tr:nth-child(even) { background-color:#e1f5fe;}
+button.action { padding:5px 10px; margin-right:5px; border:none; border-radius:4px; cursor:pointer;}
+button.edit { background:#ffa000; color:white;}
+button.delete { background:#e53935; color:white;}
+</style>
+</head>
+<body>
+<header>Patient Management</header>
+
+<form id="patientForm">
+    <input type="hidden" id="patientId" />
+    <input type="text" id="patientName" placeholder="Name" required />
+    <input type="number" id="age" placeholder="Age" required />
+    <input type="text" id="disease" placeholder="Disease" required />
+    <input type="text" id="contact" placeholder="Contact" required />
+    
+    <select id="doctorSelect" required>
+        <option value="">Select Doctor</option>
+    </select>
+    <select id="staffSelect" required>
+        <option value="">Select Staff</option>
+    </select>
+    <select id="bedSelect" required>
+        <option value="">Select Bed</option>
+    </select>
+    
+    <button type="submit">Add / Update</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Disease</th>
+            <th>Contact</th>
+            <th>Doctor</th>
+            <th>Staff</th>
+            <th>Bed</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="patientTable"></tbody>
+</table>
+
+<script>
+const form = document.getElementById('patientForm');
+const tableBody = document.getElementById('patientTable');
+const doctorSelect = document.getElementById('doctorSelect');
+const staffSelect = document.getElementById('staffSelect');
+const bedSelect = document.getElementById('bedSelect');
+
+async function loadDropdowns() {
+    // Load Doctors
+    const doctors = await (await fetch('/doctors')).json();
+    doctorSelect.innerHTML = '<option value="">Select Doctor</option>';
+    doctors.forEach(d => doctorSelect.innerHTML += `<option value="${d.id}">${d.name}</option>`);
+
+    // Load Staff
+    const staffList = await (await fetch('/staff')).json();
+    staffSelect.innerHTML = '<option value="">Select Staff</option>';
+    staffList.forEach(s => staffSelect.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+
+    // Load Beds
+    const beds = await (await fetch('/beds')).json();
+    bedSelect.innerHTML = '<option value="">Select Bed</option>';
+    beds.forEach(b => {
+        if (!b.occupied) bedSelect.innerHTML += `<option value="${b.id}">${b.bedNumber}</option>`;
+    });
+}
+
+async function loadPatients() {
+    tableBody.innerHTML = '';
+    const res = await fetch('/patients');
+    const patients = await res.json();
+    patients.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${p.name}</td>
+            <td>${p.age}</td>
+            <td>${p.disease}</td>
+            <td>${p.contact}</td>
+            <td>${p.doctor ? p.doctor.name : '-'}</td>
+            <td>${p.staff ? p.staff.name : '-'}</td>
+            <td>${p.bed ? p.bed.bedNumber : '-'}</td>
+            <td>
+                <button class="action edit" onclick="editPatient(${p.id})">Edit</button>
+                <button class="action delete" onclick="deletePatient(${p.id})">Delete</button>
+            </td>
+        `;
+        tableBody.appendChild(tr);
+    });
+}
+
+function editPatient(id) {
+    fetch(`/patients/${id}`).then(r => r.json()).then(p => {
+        document.getElementById('patientId').value = p.id;
+        document.getElementById('patientName').value = p.name;
+        document.getElementById('age').value = p.age;
+        document.getElementById('disease').value = p.disease;
+        document.getElementById('contact').value = p.contact;
+        doctorSelect.value = p.doctor ? p.doctor.id : '';
+        staffSelect.value = p.staff ? p.staff.id : '';
+        bedSelect.value = p.bed ? p.bed.id : '';
+    });
+}
+
+async function deletePatient(id) {
+    if (!confirm('Are you sure?')) return;
+    await fetch(`/patients/${id}`, { method:'DELETE' });
+    loadPatients();
+    loadDropdowns();
+}
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('patientId').value;
+    const data = {
+        name: document.getElementById('patientName').value,
+        age: parseInt(document.getElementById('age').value),
+        disease: document.getElementById('disease').value,
+        contact: document.getElementById('contact').value,
+        doctor: { id: parseInt(doctorSelect.value) },
+        staff: { id: parseInt(staffSelect.value) },
+        bed: { id: parseInt(bedSelect.value) }
+    };
+    const method = id ? 'PUT' : 'POST';
+    const url = id ? `/patients/${id}` : '/patients';
+    await fetch(url, {
+        method,
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(data)
+    });
+    form.reset();
+    loadPatients();
+    loadDropdowns();
+});
+
+window.onload = () => {
+    loadDropdowns();
+    loadPatients();
+};
+</script>
+</body>
+</html>
